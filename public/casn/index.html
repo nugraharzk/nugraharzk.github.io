@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Dasbor - Persiapan SKD CASN 2026</title>
+<meta name="description" content="Dasbor persiapan SKD CASN 2026: hitung mundur ujian, progres, dan tautan ke materi, latihan, tryout, serta daftar periksa.">
+<link rel="stylesheet" href="css/app.css">
+<script>
+(function () {
+  try {
+    var history = JSON.parse(localStorage.getItem('casn2026.tryout.riwayat') || '[]');
+    if (Array.isArray(history) && history.length) {
+      document.documentElement.classList.add('has-tryout');
+    }
+  } catch (error) {
+    /* penyimpanan tidak tersedia, cukupkan tinggi bawaan */
+  }
+})();
+</script>
+</head>
+<body data-page="dasbor">
+<a class="skip-link" href="#konten">Lompat ke isi</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">SKD</span>
+      <span class="brand-text"><strong>CASN 2026</strong><small>Ruang latihan SKD</small></span>
+    </a>
+    <nav class="site-nav" aria-label="Navigasi utama">
+      <a href="index.html" aria-current="page">Dasbor</a>
+      <a href="belajar.html">Belajar</a>
+      <a href="latihan.html">Latihan</a>
+      <a href="tryout.html">Tryout</a>
+      <a href="progres.html">Progres</a>
+      <a href="checklist.html">Daftar periksa</a>
+    </nav>
+  </div>
+</header>
+
+<main id="konten" class="wrap">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Persiapan CASN 2026</p>
+      <h1>Dasbor</h1>
+      <p class="lead">Sisa waktu, latihan yang tertunda, dan kesiapanmu di satu halaman.</p>
+    </div>
+  </div>
+
+  <div id="nota-data"></div>
+
+  <section class="dash-hero" aria-labelledby="judul-hitung">
+    <div class="countdown-panel">
+      <div>
+        <p class="eyebrow" id="judul-hitung">Menuju ujian SKD</p>
+        <div class="countdown-days">
+          <strong id="hari">--</strong>
+          <span id="satuan-hari">hari</span>
+        </div>
+        <p class="countdown-sub" id="tanggal-ujian-teks">Memuat tanggal...</p>
+        <p class="countdown-note">Tanggal contoh. Ganti dengan jadwal resmi BKN.</p>
+        <div class="countdown-meta" aria-hidden="true">
+          <div><strong id="jam">--</strong><span>jam</span></div>
+          <div><strong id="menit">--</strong><span>menit</span></div>
+          <div><strong id="detik">--</strong><span>detik</span></div>
+        </div>
+        <p class="sr-only" id="hitung-suara"></p>
+      </div>
+      <div class="date-editor">
+        <div class="field">
+          <label for="tanggal-ujian">Tanggal ujian</label>
+          <input type="date" id="tanggal-ujian">
+        </div>
+        <button class="btn" type="button" id="simpan-tanggal">Simpan</button>
+        <button class="btn" type="button" id="reset-tanggal">Pakai tanggal awal</button>
+      </div>
+    </div>
+
+    <div class="card fact-stack" aria-label="Isi bank soal dan materi">
+      <div class="fact">
+        <span class="label">Soal tersedia</span>
+        <span class="value" id="stat-soal">0</span>
+      </div>
+      <div class="fact">
+        <span class="label">Topik materi</span>
+        <span class="value" id="stat-topik">0</span>
+      </div>
+      <div class="fact">
+        <span class="label">Tryout selesai</span>
+        <span class="value" id="stat-tryout">0</span>
+      </div>
+      <p class="small muted mb-0" id="stat-rincian">Memuat data...</p>
+      <div class="threshold-mini">
+        <p class="eyebrow">Ambang batas lulus</p>
+        <div class="threshold-grid">
+          <div><strong data-batas="TWK">65</strong><span>TWK</span></div>
+          <div><strong data-batas="TIU">80</strong><span>TIU</span></div>
+          <div><strong data-batas="TKP">166</strong><span>TKP</span></div>
+          <div><strong data-batas="total">311</strong><span>Total</span></div>
+        </div>
+        <a class="small link-action" href="tryout.html">Aturan penilaian</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="dash-grid">
+    <section class="card" aria-labelledby="judul-progres">
+      <div class="spread">
+        <h2 id="judul-progres">Progres</h2>
+        <a class="small link-action" href="progres.html">Buka progres</a>
+      </div>
+      <div id="ringkasan"></div>
+    </section>
+
+    <section class="card continue-card" aria-labelledby="judul-lanjut">
+      <h2 id="judul-lanjut">Lanjutkan latihan</h2>
+      <div id="lanjutkan"></div>
+    </section>
+  </div>
+
+  <section class="mt-24" aria-labelledby="judul-ruang">
+    <div class="section-title">
+      <h2 id="judul-ruang">Halaman lain</h2>
+    </div>
+    <ul class="menu-list">
+      <li>
+        <a href="belajar.html">
+          <span class="no" aria-hidden="true">01</span>
+          <span>
+            <strong>Belajar</strong>
+            <span class="desc">Ringkasan tiap topik, poin kunci, kesalahan umum.</span>
+          </span>
+          <span class="meta" id="menu-materi">Materi</span>
+        </a>
+      </li>
+      <li>
+        <a href="latihan.html">
+          <span class="no" aria-hidden="true">02</span>
+          <span>
+            <strong>Latihan</strong>
+            <span class="desc">10 sampai 40 soal, pembahasan tiap jawaban.</span>
+          </span>
+          <span class="meta">10 sampai 40 soal</span>
+        </a>
+      </li>
+      <li>
+        <a href="tryout.html">
+          <span class="no" aria-hidden="true">03</span>
+          <span>
+            <strong>Tryout SKD</strong>
+            <span class="desc">Simulasi 110 soal, 100 menit, penilaian per bagian.</span>
+          </span>
+          <span class="meta" id="menu-tryout">110 soal, 100 menit</span>
+        </a>
+      </li>
+      <li>
+        <a href="progres.html">
+          <span class="no" aria-hidden="true">04</span>
+          <span>
+            <strong>Progres</strong>
+            <span class="desc">Skor, rata-rata, dan topik yang sering keliru.</span>
+          </span>
+          <span class="meta">Riwayat skor</span>
+        </a>
+      </li>
+      <li>
+        <a href="checklist.html">
+          <span class="no" aria-hidden="true">05</span>
+          <span>
+            <strong>Daftar periksa</strong>
+            <span class="desc">Tahapan SSCASN dan dokumen.</span>
+          </span>
+          <span class="meta" id="menu-dokumen">Dokumen</span>
+        </a>
+      </li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Situs latihan mandiri untuk SKD CASN 2026, bukan layanan resmi BKN. Data tersimpan di peramban ini.</p>
+  </div>
+</footer>
+
+<script src="js/config.js"></script>
+<script src="data/questions.js"></script>
+<script src="data/materi.js"></script>
+<script src="js/app.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var cfg = App.config;
+  var dateInput = App.$('#tanggal-ujian');
+  var questions = App.questions();
+  var materi = App.materi();
+  var tryoutHistory = App.store.get(App.keys.tryoutHistory, []);
+  var latihanHistory = App.store.get(App.keys.latihanHistory, []);
+  if (!Array.isArray(tryoutHistory)) tryoutHistory = [];
+  if (!Array.isArray(latihanHistory)) latihanHistory = [];
+
+  function examDateValue() {
+    var saved = App.store.get(App.keys.examDate, null);
+    return typeof saved === 'string' && saved ? saved : (cfg.examDate || '');
+  }
+
+  var state = { examDate: examDateValue() };
+  dateInput.value = state.examDate;
+
+  function startOfDay(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+    var date = new Date(value + 'T00:00:00');
+    return isNaN(date.getTime()) ? null : date;
+  }
+
+  function updateCountdown() {
+    var target = startOfDay(state.examDate);
+    var hari = App.$('#hari');
+    var satuan = App.$('#satuan-hari');
+    var teks = App.$('#tanggal-ujian-teks');
+    var suara = App.$('#hitung-suara');
+    var jam = App.$('#jam');
+    var menit = App.$('#menit');
+    var detik = App.$('#detik');
+
+    if (!target) {
+      hari.textContent = '--';
+      satuan.textContent = 'tanggal belum diatur';
+      teks.textContent = 'Atur tanggal ujian untuk melihat hitung mundur.';
+      jam.textContent = '--';
+      menit.textContent = '--';
+      detik.textContent = '--';
+      suara.textContent = 'Tanggal ujian belum diatur.';
+      return;
+    }
+
+    var now = new Date();
+    var diff = target.getTime() - now.getTime();
+    teks.textContent = 'Tanggal ujian: ' + App.format.longDate(state.examDate) + '.';
+
+    if (diff <= 0) {
+      var sameDay = now.getFullYear() === target.getFullYear() &&
+        now.getMonth() === target.getMonth() &&
+        now.getDate() === target.getDate();
+      if (sameDay) {
+        hari.textContent = '0';
+        satuan.textContent = 'hari lagi, ujian hari ini';
+        suara.textContent = 'Ujian SKD hari ini.';
+      } else {
+        hari.textContent = '0';
+        satuan.textContent = 'tanggal sudah lewat';
+        suara.textContent = 'Tanggal ujian sudah lewat. Perbarui tanggal di dasbor.';
+      }
+      jam.textContent = '0';
+      menit.textContent = '0';
+      detik.textContent = '0';
+      return;
+    }
+
+    var totalSeconds = Math.floor(diff / 1000);
+    var days = Math.floor(totalSeconds / 86400);
+    var hours = Math.floor((totalSeconds % 86400) / 3600);
+    var minutes = Math.floor((totalSeconds % 3600) / 60);
+    var seconds = totalSeconds % 60;
+
+    hari.textContent = App.format.number(days);
+    satuan.textContent = 'hari lagi';
+    jam.textContent = String(hours).padStart(2, '0');
+    menit.textContent = String(minutes).padStart(2, '0');
+    detik.textContent = String(seconds).padStart(2, '0');
+    suara.textContent = days + ' hari lagi menuju ujian SKD.';
+  }
+
+  function saveDate(value) {
+    if (!value) {
+      App.store.remove(App.keys.examDate);
+    } else {
+      App.store.set(App.keys.examDate, value);
+    }
+    state.examDate = value || cfg.examDate || '';
+    dateInput.value = state.examDate;
+    updateCountdown();
+  }
+
+  dateInput.addEventListener('change', function () { saveDate(dateInput.value); });
+  App.$('#simpan-tanggal').addEventListener('click', function () { saveDate(dateInput.value); });
+  App.$('#reset-tanggal').addEventListener('click', function () {
+    App.store.remove(App.keys.examDate);
+    state.examDate = cfg.examDate || '';
+    dateInput.value = state.examDate;
+    updateCountdown();
+  });
+
+  updateCountdown();
+  window.setInterval(updateCountdown, 1000);
+
+  var perSection = {};
+  App.sectionKeys().forEach(function (key) { perSection[key] = 0; });
+  questions.forEach(function (q) { perSection[q.section] += 1; });
+  var topicCount = materi.sections.reduce(function (sum, section) { return sum + section.topics.length; }, 0);
+
+  App.$$('[data-batas]').forEach(function (node) {
+    var key = node.dataset.batas;
+    node.textContent = key === 'total' ? String(cfg.totalPassing) : String(App.sectionMeta(key).passing);
+  });
+
+  App.$('#stat-soal').textContent = App.format.number(questions.length);
+  App.$('#stat-topik').textContent = App.format.number(topicCount);
+  App.$('#stat-tryout').textContent = App.format.number(tryoutHistory.length);
+  App.$('#menu-materi').textContent = topicCount ? topicCount + ' topik' : 'Materi';
+  App.$('#menu-dokumen').textContent = materi.documents.length ? materi.documents.length + ' dokumen' : 'Dokumen';
+  App.$('#stat-rincian').textContent = questions.length
+    ? 'TWK ' + perSection.TWK + ' soal, TIU ' + perSection.TIU + ' soal, TKP ' + perSection.TKP + ' soal.'
+    : 'Bank soal belum termuat.';
+
+  var countPerSection = App.sectionKeys().map(function (key) {
+    return App.sectionMeta(key).count;
+  }).reduce(function (a, b) { return a + b; }, 0);
+  App.$('#menu-tryout').textContent = countPerSection + ' soal, ' + cfg.durationMinutes + ' menit';
+
+  if (!questions.length) {
+    var nota = App.$('#nota-data');
+    nota.appendChild(App.el('div', { class: 'notice' }, [
+      App.el('p', {
+        text: 'Bank soal belum termuat. Pastikan berkas data/questions.js ada di folder situs. Halaman belajar dan daftar periksa tetap bisa dibuka.'
+      })
+    ]));
+  }
+
+  function summaryRow(label, value, detail) {
+    return App.el('div', { class: 'fact' }, [
+      App.el('span', { class: 'label' }, [
+        label + ' ',
+        detail ? App.el('span', { class: 'small muted', style: 'display:block', text: detail }) : null
+      ]),
+      App.el('span', { class: 'value', text: value })
+    ]);
+  }
+
+  var ringkasan = App.$('#ringkasan');
+  if (!tryoutHistory.length) {
+    App.empty(
+      ringkasan,
+      'Belum ada tryout',
+      'Skor tryout pertama muncul di sini. Coba latihan 10 soal dulu bila belum siap 110 soal.',
+      { href: 'tryout.html', label: 'Mulai tryout SKD' }
+    );
+  } else {
+    var sorted = tryoutHistory.slice().sort(function (a, b) {
+      return new Date(a.date || 0) - new Date(b.date || 0);
+    });
+    var last = sorted[sorted.length - 1];
+    var best = sorted.reduce(function (pick, row) {
+      return row.total > pick.total ? row : pick;
+    }, sorted[0]);
+    var average = Math.round(sorted.reduce(function (sum, row) { return sum + (row.total || 0); }, 0) / sorted.length);
+    var stack = App.el('div', {});
+
+    stack.appendChild(summaryRow(
+      'Tryout terakhir',
+      (last.total || 0) + ' / ' + (last.max || 0),
+      App.format.dateTime(last.date)
+    ));
+    var statusRow = App.el('div', { class: 'fact' }, [
+      App.el('span', { class: 'label', text: 'Status tryout terakhir' }),
+      App.badge(last.passed ? 'LULUS' : 'TIDAK LULUS', last.passed ? 'badge-lulus' : 'badge-gagal')
+    ]);
+    stack.appendChild(statusRow);
+    stack.appendChild(summaryRow('Skor terbaik', (best.total || 0) + ' / ' + (best.max || 0), App.format.date(best.date)));
+    stack.appendChild(summaryRow('Rata-rata', String(average), sorted.length + ' tryout selesai'));
+    stack.appendChild(App.el('p', { class: 'small muted mt-16 mb-0' }, [
+      'Latihan selesai ' + latihanHistory.length + ' sesi. '
+    ]));
+    ringkasan.appendChild(stack);
+  }
+
+  var lanjut = App.$('#lanjutkan');
+  var current = App.store.get(App.keys.latihanCurrent, null);
+  var currentValid = current && Array.isArray(current.ids) && current.ids.length &&
+    typeof current.index === 'number' && current.index >= 0 && current.index < current.ids.length;
+
+  if (currentValid) {
+    var qmap = App.questionMap();
+    var qid = current.ids[current.index];
+    var q = qmap[qid];
+    var answered = Object.keys(current.answers || {}).length;
+    lanjut.appendChild(App.el('p', { class: 'eyebrow', text: 'Sesi yang belum selesai' }));
+    lanjut.appendChild(App.el('p', { class: 'session-line' }, [
+      App.el('strong', { text: (q ? q.topic : 'Latihan') + ' · soal ' + (current.index + 1) + ' dari ' + current.ids.length }),
+      App.sectionBadge(q ? q.section : 'TWK')
+    ]));
+    lanjut.appendChild(App.el('div', { class: 'bar', 'aria-hidden': 'true' }, [
+      App.el('span', { style: 'width:' + (answered / current.ids.length * 100) + '%' })
+    ]));
+    lanjut.appendChild(App.el('p', { class: 'small muted mt-8', text: answered + ' soal sudah dijawab. Jawaban tersimpan di peramban ini.' }));
+    lanjut.appendChild(App.el('a', { class: 'btn btn-primary', href: 'latihan.html?lanjut=1', text: 'Lanjutkan latihan' }));
+  } else if (latihanHistory.length) {
+    var lastPractice = latihanHistory[latihanHistory.length - 1];
+    var meta = lastPractice.meta || {};
+    var repeat = App.link('latihan.html', {
+      section: meta.section || '',
+      topic: meta.topic || '',
+      count: meta.count || 10,
+      mulai: '1'
+    });
+    lanjut.appendChild(App.el('p', { class: 'eyebrow', text: 'Sesi terakhir' }));
+    lanjut.appendChild(App.el('p', { class: 'session-line' }, [
+      App.el('strong', { text: (meta.topic || 'Latihan soal') + ' · ' + (lastPractice.total || 0) + ' / ' + (lastPractice.max || 0) + ' poin' }),
+      lastPractice.section ? App.sectionBadge(lastPractice.section) : null
+    ]));
+    lanjut.appendChild(App.el('p', { class: 'small muted', text: 'Selesai ' + App.format.dateTime(lastPractice.date) + '. Ulangi topik yang sama atau pilih paket baru.' }));
+    lanjut.appendChild(App.el('div', { class: 'btn-row' }, [
+      App.el('a', { class: 'btn btn-primary', href: repeat, text: 'Ulangi sesi ini' }),
+      App.el('a', { class: 'btn', href: 'latihan.html', text: 'Pilih latihan lain' })
+    ]));
+  } else {
+    App.empty(
+      lanjut,
+      'Belum ada sesi latihan',
+      'Mulai dari 10 soal. Setiap jawaban langsung diberi pembahasan, dan sesi bisa dilanjutkan nanti.',
+      { href: 'latihan.html', label: 'Mulai latihan' }
+    );
+  }
+})();
+</script>
+</body>
+</html>

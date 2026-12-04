@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Progres - Persiapan SKD CASN 2026</title>
+<meta name="description" content="Riwayat skor tryout SKD, skor terbaik, rata-rata, dan topik dengan tingkat kesalahan tertinggi.">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="progres">
+<a class="skip-link" href="#konten">Lompat ke isi</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">SKD</span>
+      <span class="brand-text"><strong>CASN 2026</strong><small>Ruang latihan SKD</small></span>
+    </a>
+    <nav class="site-nav" aria-label="Navigasi utama">
+      <a href="index.html">Dasbor</a>
+      <a href="belajar.html">Belajar</a>
+      <a href="latihan.html">Latihan</a>
+      <a href="tryout.html">Tryout</a>
+      <a href="progres.html" aria-current="page">Progres</a>
+      <a href="checklist.html">Daftar periksa</a>
+    </nav>
+  </div>
+</header>
+
+<main id="konten" class="wrap">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Riwayat skor</p>
+      <h1>Progres</h1>
+      <p class="lead">Lihat skor tiap tryout dan topik yang paling sering keliru.</p>
+    </div>
+    <div class="head-tools">
+      <a class="btn btn-primary" href="tryout.html">Mulai tryout</a>
+    </div>
+  </div>
+
+  <div id="progres-body"></div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Situs latihan mandiri untuk SKD CASN 2026, bukan layanan resmi BKN. Data tersimpan di peramban ini.</p>
+  </div>
+</footer>
+
+<script src="js/config.js"></script>
+<script src="data/questions.js"></script>
+<script src="data/materi.js"></script>
+<script src="js/app.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var cfg = App.config;
+  var body = App.$('#progres-body');
+  var tryoutHistory = App.store.get(App.keys.tryoutHistory, []);
+  var latihanHistory = App.store.get(App.keys.latihanHistory, []);
+  if (!Array.isArray(tryoutHistory)) tryoutHistory = [];
+  if (!Array.isArray(latihanHistory)) latihanHistory = [];
+
+  var attempts = tryoutHistory.slice().sort(function (a, b) {
+    return new Date(b.date || 0) - new Date(a.date || 0);
+  });
+
+  var best = attempts.reduce(function (pick, row) {
+    return (row.total || 0) > (pick ? pick.total : -1) ? row : pick;
+  }, null);
+  var average = attempts.length
+    ? Math.round(attempts.reduce(function (sum, row) { return sum + (row.total || 0); }, 0) / attempts.length)
+    : 0;
+
+  var stats = App.el('div', { class: 'stat-line' }, [
+    App.el('div', {}, [
+      App.el('span', { class: 'value', text: String(attempts.length) }),
+      App.el('span', { class: 'label', text: 'Tryout selesai' })
+    ]),
+    App.el('div', {}, [
+      App.el('span', { class: 'value', text: best ? String(best.total) : '--' }),
+      App.el('span', { class: 'label', text: 'Skor terbaik' })
+    ]),
+    App.el('div', {}, [
+      App.el('span', { class: 'value', text: attempts.length ? String(average) : '--' }),
+      App.el('span', { class: 'label', text: 'Rata-rata skor' })
+    ]),
+    App.el('div', {}, [
+      App.el('span', { class: 'value', text: String(latihanHistory.length) }),
+      App.el('span', { class: 'label', text: 'Sesi latihan' })
+    ])
+  ]);
+  body.appendChild(stats);
+
+  var passingLine = App.sectionKeys().map(function (key) {
+    return key + ' ' + App.sectionMeta(key).passing;
+  }).join(', ') + ', total ' + cfg.totalPassing;
+
+  body.appendChild(App.el('p', {
+    class: 'small muted',
+    text: attempts.length
+      ? 'Tryout terakhir: ' + App.format.dateTime(attempts[0].date) + '. Ambang batas lulus: ' + passingLine + '.'
+      : 'Belum ada tryout. Latihan singkat tetap dihitung untuk tingkat kesalahan topik di bawah.'
+  }));
+
+  var historyCard = App.el('div', { class: 'card mt-24' });
+  historyCard.appendChild(App.el('h2', { text: 'Riwayat tryout' }));
+
+  if (!attempts.length) {
+    App.empty(
+      historyCard,
+      'Belum ada skor tryout',
+      'Setelah menyelesaikan satu simulasi, skor per bagian dan status kelulusan akan tercatat di sini.',
+      { href: 'tryout.html', label: 'Mulai tryout pertama' }
+    );
+  } else {
+    var wrap = App.el('div', { class: 'table-wrap' });
+    var table = App.el('table');
+    table.appendChild(App.el('caption', { text: 'Terbaru di atas. Skor dihitung dari jawaban tersimpan di peramban ini.' }));
+    var thead = App.el('thead');
+    var headRow = App.el('tr');
+    ['Tanggal', 'TWK', 'TIU', 'TKP', 'Total', 'Status'].forEach(function (label, index) {
+      headRow.appendChild(App.el('th', {
+        scope: 'col',
+        class: index === 0 || index === 5 ? '' : 'num',
+        text: label
+      }));
+    });
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    var tbody = App.el('tbody');
+    attempts.forEach(function (row) {
+      var tr = App.el('tr');
+      tr.appendChild(App.el('td', { 'data-label': 'Tanggal', text: App.format.dateTime(row.date) }));
+      ['TWK', 'TIU', 'TKP'].forEach(function (key) {
+        var bucket = row.sections && row.sections[key];
+        tr.appendChild(App.el('td', {
+          'data-label': key,
+          class: 'num',
+          text: bucket ? String(bucket.score) : '0'
+        }));
+      });
+      tr.appendChild(App.el('td', { 'data-label': 'Total', class: 'num', text: String(row.total || 0) }));
+      var statusCell = App.el('td', { 'data-label': 'Status' });
+      statusCell.appendChild(App.badge(row.passed ? 'LULUS' : 'TIDAK LULUS', row.passed ? 'badge-lulus' : 'badge-gagal'));
+      if (row.auto) {
+        statusCell.appendChild(App.el('span', { class: 'small muted', text: ' Waktu habis' }));
+      }
+      tr.appendChild(statusCell);
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    historyCard.appendChild(wrap);
+  }
+  body.appendChild(historyCard);
+
+  var topicCard = App.el('div', { class: 'card mt-16' });
+  topicCard.appendChild(App.el('h2', { text: 'Topik paling sering keliru' }));
+  topicCard.appendChild(App.el('p', {
+    class: 'small muted',
+    text: 'Dihitung dari semua soal tryout dan latihan yang tersimpan. Soal kosong dihitung keliru; pada TKP, jawaban di bawah skor tertinggi juga dihitung keliru.'
+  }));
+
+  var topicStats = {};
+  function addItems(history) {
+    history.forEach(function (row) {
+      if (!Array.isArray(row.items)) return;
+      row.items.forEach(function (item) {
+        if (!item || !item.section || !item.topic) return;
+        var key = item.section + '|' + item.topic;
+        if (!topicStats[key]) {
+          topicStats[key] = { section: item.section, topic: item.topic, attempts: 0, errors: 0 };
+        }
+        topicStats[key].attempts += 1;
+        if (typeof item.earned !== 'number' || typeof item.max !== 'number' || item.earned < item.max) {
+          topicStats[key].errors += 1;
+        }
+      });
+    });
+  }
+  addItems(attempts);
+  addItems(latihanHistory);
+
+  var ranked = Object.keys(topicStats).map(function (key) { return topicStats[key]; })
+    .filter(function (row) { return row.attempts > 0; })
+    .sort(function (a, b) {
+      var rateA = a.errors / a.attempts;
+      var rateB = b.errors / b.attempts;
+      if (rateB !== rateA) return rateB - rateA;
+      if (b.errors !== a.errors) return b.errors - a.errors;
+      return b.attempts - a.attempts;
+    })
+    .slice(0, 10);
+
+  if (!ranked.length) {
+    App.empty(
+      topicCard,
+      'Belum ada data topik',
+      'Kerjakan beberapa soal di Latihan atau Tryout. Setelah itu, bagian ini menunjukkan topik yang perlu diulang.',
+      { href: 'latihan.html', label: 'Mulai latihan' }
+    );
+  } else {
+    var list = App.el('ul', { class: 'topic-errors' });
+    ranked.forEach(function (row) {
+      var rate = Math.round((row.errors / row.attempts) * 100);
+      var item = App.el('li');
+      var head = App.el('div', { class: 'error-head' }, [
+        App.el('span', {}, [
+          App.sectionBadge(row.section),
+          ' ',
+          App.el('strong', { text: row.topic })
+        ]),
+        App.el('span', { class: 'rate', text: rate + '%' })
+      ]);
+      item.appendChild(head);
+      item.appendChild(App.el('div', { class: 'error-meta', text: row.errors + ' keliru dari ' + row.attempts + ' soal' }));
+      item.appendChild(App.el('div', { class: 'bar is-accent', 'aria-hidden': 'true' }, [
+        App.el('span', { style: 'width:' + rate + '%' })
+      ]));
+      list.appendChild(item);
+    });
+    topicCard.appendChild(list);
+  }
+  body.appendChild(topicCard);
+})();
+</script>
+</body>
+</html>

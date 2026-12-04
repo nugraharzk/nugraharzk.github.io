@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Latihan - Persiapan SKD CASN 2026</title>
+<meta name="description" content="Latihan soal SKD CASN 2026 per bagian dan topik dengan pembahasan langsung setelah menjawab.">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="latihan">
+<a class="skip-link" href="#konten">Lompat ke isi</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">SKD</span>
+      <span class="brand-text"><strong>CASN 2026</strong><small>Ruang latihan SKD</small></span>
+    </a>
+    <nav class="site-nav" aria-label="Navigasi utama">
+      <a href="index.html">Dasbor</a>
+      <a href="belajar.html">Belajar</a>
+      <a href="latihan.html" aria-current="page">Latihan</a>
+      <a href="tryout.html">Tryout</a>
+      <a href="progres.html">Progres</a>
+      <a href="checklist.html">Daftar periksa</a>
+    </nav>
+  </div>
+</header>
+
+<main id="konten" class="wrap">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Latihan per topik</p>
+      <h1>Latihan</h1>
+      <p class="lead">Pilih bagian dan topik, kerjakan 10 sampai 40 soal, lalu baca pembahasan tiap jawaban.</p>
+    </div>
+  </div>
+
+  <div id="shell"></div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Situs latihan mandiri untuk SKD CASN 2026, bukan layanan resmi BKN. Data tersimpan di peramban ini.</p>
+  </div>
+</footer>
+
+<script src="js/config.js"></script>
+<script src="data/questions.js"></script>
+<script src="data/materi.js"></script>
+<script src="js/app.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var questions = App.questions();
+  var qmap = App.questionMap();
+  var shell = App.$('#shell');
+  var sections = App.sectionKeys();
+  var counts = App.config.practiceCounts || [10, 20, 40];
+  var state = null;
+  var finished = false;
+
+  function validSession(saved) {
+    if (!saved || !Array.isArray(saved.ids) || !saved.ids.length) return false;
+    if (typeof saved.index !== 'number' || saved.index < 0 || saved.index >= saved.ids.length) return false;
+    if (!saved.answers || typeof saved.answers !== 'object') return false;
+    return saved.ids.every(function (id) { return Boolean(qmap[id]); });
+  }
+
+  var saved = App.store.get(App.keys.latihanCurrent, null);
+  if (!validSession(saved)) {
+    if (saved) App.store.remove(App.keys.latihanCurrent);
+    saved = null;
+  }
+
+  if (!questions.length) {
+    App.empty(
+      shell,
+      'Bank soal belum termuat',
+      'Berkas data/questions.js belum berisi soal. Materi belajar dan daftar periksa tetap bisa dibuka.',
+      { href: 'belajar.html', label: 'Buka materi' }
+    );
+    return;
+  }
+
+  function topicsFor(section) {
+    var seen = {};
+    var list = [];
+    questions.forEach(function (q) {
+      if (section && q.section !== section) return;
+      if (seen[q.topic]) return;
+      seen[q.topic] = true;
+      list.push(q.topic);
+    });
+    return list;
+  }
+
+  function poolFor(section, topic) {
+    return questions.filter(function (q) {
+      return (!section || q.section === section) && (!topic || q.topic === topic);
+    });
+  }
+
+  function renderSetup(options) {
+    var opts = options || {};
+    App.clear(shell);
+
+    var wrap = App.el('div', { class: 'stack' });
+    if (opts.resume && saved) {
+      var resumeTopic = state ? '' : (saved.ids.length ? (qmap[saved.ids[saved.index]] || {}).topic : '');
+      var resumeCard = App.el('div', { class: 'notice' }, [
+        App.el('p', { class: 'mb-8' }, [
+          App.el('strong', { text: 'Sesi latihan belum selesai.' }),
+          ' Soal ' + (saved.index + 1) + ' dari ' + saved.ids.length + (resumeTopic ? ', topik ' + resumeTopic : '') + '.'
+        ]),
+        App.el('div', { class: 'btn-row' }, [
+          App.el('button', {
+            class: 'btn btn-primary',
+            type: 'button',
+            text: 'Lanjutkan sesi',
+            onclick: function () { resumeSaved(); }
+          }),
+          App.el('span', { class: 'small muted', text: 'Sesi baru akan mengganti sesi ini.' })
+        ])
+      ]);
+      wrap.appendChild(resumeCard);
+    }
+
+    var card = App.el('div', { class: 'card setup-card' });
+    card.appendChild(App.el('h2', { text: 'Atur latihan' }));
+    card.appendChild(App.el('p', { class: 'muted', text: 'Pilih bagian, topik, dan jumlah soal. Pembahasan muncul setelah setiap jawaban.' }));
+
+    var form = App.el('form', { id: 'form-latihan' });
+    var sectionField = App.el('div', { class: 'field' }, [
+      App.el('label', { for: 'pilih-bagian', text: 'Bagian' })
+    ]);
+    var sectionSelect = App.el('select', { id: 'pilih-bagian', name: 'bagian' });
+    sectionSelect.appendChild(App.el('option', { value: '', text: 'Semua bagian' }));
+    sections.forEach(function (key) {
+      var meta = App.sectionMeta(key);
+      var total = questions.filter(function (q) { return q.section === key; }).length;
+      sectionSelect.appendChild(App.el('option', {
+        value: key,
+        text: meta.name + ' (' + key + ', ' + total + ' soal)',
+        disabled: total === 0
+      }));
+    });
+    sectionField.appendChild(sectionSelect);
+
+    var topicField = App.el('div', { class: 'field' }, [
+      App.el('label', { for: 'pilih-topik', text: 'Topik' })
+    ]);
+    var topicSelect = App.el('select', { id: 'pilih-topik', name: 'topik' });
+    topicField.appendChild(topicSelect);
+
+    var grid = App.el('div', { class: 'setup-grid' }, [sectionField, topicField]);
+    form.appendChild(grid);
+
+    var countField = App.el('fieldset', {});
+    countField.appendChild(App.el('legend', { text: 'Jumlah soal' }));
+    var countRow = App.el('div', { class: 'count-options' });
+    counts.forEach(function (count, index) {
+      var id = 'jumlah-' + count;
+      var choice = App.el('label', { class: 'choice', for: id }, [
+        App.el('input', {
+          type: 'radio',
+          name: 'jumlah',
+          id: id,
+          value: String(count),
+          checked: index === 0
+        }),
+        count + ' soal'
+      ]);
+      countRow.appendChild(choice);
+    });
+    countField.appendChild(countRow);
+    form.appendChild(countField);
+
+    var availability = App.el('p', { class: 'hint mt-16', id: 'ketersediaan' });
+    form.appendChild(availability);
+
+    var actions = App.el('div', { class: 'btn-row mt-16' }, [
+      App.el('button', { class: 'btn btn-primary', type: 'submit', id: 'tombol-mulai', text: 'Mulai latihan' }),
+      App.el('a', { class: 'btn btn-quiet', href: 'tryout.html', text: 'Coba tryout penuh' })
+    ]);
+    form.appendChild(actions);
+    card.appendChild(form);
+
+    var aside = App.el('aside', { class: 'card setup-aside', 'aria-labelledby': 'judul-cara-latihan' });
+    aside.appendChild(App.el('h2', { id: 'judul-cara-latihan', text: 'Cara penilaian' }));
+    var info = App.el('ul', { class: 'info-list' });
+    [
+      ['TWK dan TIU', '5 poin untuk setiap jawaban benar, 0 untuk jawaban salah.'],
+      ['TKP', 'Skor mengikuti opsi yang dipilih, 1 sampai 5.'],
+      ['Umpan balik', 'Pembahasan muncul setelah kamu menjawab.'],
+      ['Tanpa batas waktu', 'Bisa berhenti kapan saja. Sesi tersimpan dan bisa dilanjutkan dari dasbor.']
+    ].forEach(function (row) {
+      info.appendChild(App.el('li', {}, [
+        App.el('strong', { text: row[0] }),
+        App.el('span', { text: row[1] })
+      ]));
+    });
+    aside.appendChild(info);
+    var tryoutTotal = App.sectionKeys().reduce(function (sum, key) {
+      return sum + App.sectionMeta(key).count;
+    }, 0);
+    aside.appendChild(App.el('p', {
+      class: 'small muted mb-0 mt-16',
+      text: 'Tryout penuh: ' + tryoutTotal + ' soal, ' + App.config.durationMinutes + ' menit.'
+    }));
+
+    var layout = App.el('div', { class: 'two-col setup-layout' }, [card, aside]);
+    wrap.appendChild(layout);
+    shell.appendChild(wrap);
+
+    function fillTopics(preferred) {
+      var section = sectionSelect.value;
+      App.clear(topicSelect);
+      topicSelect.appendChild(App.el('option', { value: '', text: 'Semua topik' }));
+      topicsFor(section).forEach(function (name) {
+        topicSelect.appendChild(App.el('option', { value: name, text: name }));
+      });
+      topicSelect.disabled = false;
+      if (preferred && topicsFor(section).indexOf(preferred) !== -1) {
+        topicSelect.value = preferred;
+      }
+    }
+
+    function updateAvailability() {
+      var pool = poolFor(sectionSelect.value, topicSelect.value);
+      var count = Number((form.querySelector('input[name="jumlah"]:checked') || {}).value || counts[0]);
+      var text = pool.length + ' soal tersedia untuk pilihan ini.';
+      if (pool.length === 0) {
+        text = 'Belum ada soal untuk pilihan ini. Pilih bagian atau topik lain.';
+      } else if (pool.length < count) {
+        text += ' Sesi akan memakai ' + pool.length + ' soal karena jumlah soal yang tersedia lebih sedikit.';
+      }
+      availability.textContent = text;
+      App.$('#tombol-mulai').disabled = pool.length === 0;
+    }
+
+    var initialSection = opts.section && sections.indexOf(opts.section) !== -1 ? opts.section : '';
+    if (initialSection) sectionSelect.value = initialSection;
+    fillTopics(opts.topic || '');
+    var initialCount = Number(opts.count);
+    if (counts.indexOf(initialCount) !== -1) {
+      var radio = form.querySelector('input[name="jumlah"][value="' + initialCount + '"]');
+      if (radio) radio.checked = true;
+    }
+    updateAvailability();
+
+    sectionSelect.addEventListener('change', function () {
+      fillTopics('');
+      updateAvailability();
+    });
+    topicSelect.addEventListener('change', updateAvailability);
+    App.$$('input[name="jumlah"]', form).forEach(function (radio) {
+      radio.addEventListener('change', updateAvailability);
+    });
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var count = Number((form.querySelector('input[name="jumlah"]:checked') || {}).value || counts[0]);
+      startSession(sectionSelect.value, topicSelect.value, count);
+    });
+
+    if (opts.autoStart) {
+      var autoPool = poolFor(initialSection, topicSelect.value);
+      if (autoPool.length) {
+        startSession(initialSection, topicSelect.value, initialCount || counts[0]);
+      }
+    }
+  }
+
+  function startSession(section, topic, count) {
+    var pool = poolFor(section, topic);
+    if (!pool.length) return;
+    var picked = App.shuffle(pool).slice(0, Math.max(1, Number(count) || 10));
+    state = {
+      ids: picked.map(function (q) { return q.id; }),
+      index: 0,
+      answers: {},
+      startedAt: new Date().toISOString(),
+      meta: { section: section || '', topic: topic || '', count: Number(count) || picked.length }
+    };
+    finished = false;
+    App.store.set(App.keys.latihanCurrent, state);
+    renderQuiz();
+  }
+
+  function resumeSaved() {
+    if (!validSession(saved)) {
+      saved = null;
+      renderSetup({});
+      return;
+    }
+    state = saved;
+    finished = false;
+    renderQuiz();
+  }
+
+  function currentQuestion() {
+    if (!state) return null;
+    return qmap[state.ids[state.index]] || null;
+  }
+
+  function scoreSoFar() {
+    return state.ids.reduce(function (sum, id) {
+      return sum + App.scoring.points(qmap[id], state.answers[id]);
+    }, 0);
+  }
+
+  function answeredCount() {
+    return state.ids.filter(function (id) { return Boolean(state.answers[id]); }).length;
+  }
+
+  function saveState() {
+    if (state) App.store.set(App.keys.latihanCurrent, state);
+  }
+
+  function renderQuiz() {
+    App.clear(shell);
+    finished = false;
+
+    var head = App.el('div', { class: 'quiz-head' });
+    var counter = App.el('div', { class: 'counter', id: 'soal-counter' });
+    var score = App.el('div', { class: 'quiz-score' }, [
+      App.el('strong', { id: 'skor-berjalan', text: '0' }),
+      App.el('span', { text: 'poin' })
+    ]);
+    var bar = App.el('div', { class: 'bar', 'aria-hidden': 'true' }, [
+      App.el('span', { id: 'bar-soal', style: 'width:0%' })
+    ]);
+    head.appendChild(counter);
+    head.appendChild(score);
+    head.appendChild(bar);
+    shell.appendChild(head);
+
+    var holder = App.el('div', { id: 'soal-holder' });
+    shell.appendChild(holder);
+    renderQuestion();
+  }
+
+  function updateQuizHead() {
+    if (!state) return;
+    var counter = App.$('#soal-counter');
+    if (counter) counter.textContent = 'Soal ' + (state.index + 1) + ' dari ' + state.ids.length;
+    var score = App.$('#skor-berjalan');
+    if (score) score.textContent = String(scoreSoFar());
+    var bar = App.$('#bar-soal');
+    if (bar) bar.style.width = (answeredCount() / state.ids.length * 100) + '%';
+  }
+
+  function renderQuestion() {
+    var holder = App.$('#soal-holder');
+    if (!holder) return;
+    var q = currentQuestion();
+    if (!q) return;
+    updateQuizHead();
+    App.clear(holder);
+
+    var card = App.el('div', { class: 'card question-card', 'data-qid': q.id });
+    var meta = App.el('div', { class: 'question-meta' }, [
+      App.sectionBadge(q.section),
+      App.el('span', { text: q.topic }),
+      App.el('span', { text: 'Soal ' + (state.index + 1) + ' dari ' + state.ids.length })
+    ]);
+    card.appendChild(meta);
+    card.appendChild(App.el('h2', { class: 'question-text', text: q.question }));
+
+    var options = App.el('div', { class: 'options', role: 'group', 'aria-label': 'Pilihan jawaban' });
+    q.options.forEach(function (option) {
+      var textWrap = App.el('div', { class: 'opt-text' }, [
+        App.el('span', { text: option.text })
+      ]);
+      var button = App.el('button', {
+        class: 'option',
+        type: 'button',
+        'data-key': option.key,
+        'aria-label': 'Pilihan ' + option.key + ': ' + option.text
+      }, [
+        App.el('span', { class: 'bubble', 'aria-hidden': 'true', text: option.key }),
+        textWrap
+      ]);
+      button.addEventListener('click', function () { answerQuestion(option.key); });
+      options.appendChild(button);
+    });
+    card.appendChild(options);
+
+    var feedback = App.el('div', { class: 'feedback', id: 'umpan-balik', role: 'status', 'aria-live': 'polite', hidden: true });
+    card.appendChild(feedback);
+
+    var actions = App.el('div', { class: 'quiz-actions' });
+    actions.appendChild(App.el('a', { class: 'btn btn-quiet', href: 'index.html', text: 'Simpan dan keluar' }));
+    var nextButton = App.el('button', {
+      class: 'btn btn-primary',
+      type: 'button',
+      id: 'soal-berikutnya',
+      text: state.index === state.ids.length - 1 ? 'Lihat hasil' : 'Soal berikutnya',
+      hidden: true
+    });
+    nextButton.addEventListener('click', function () {
+      if (state.index < state.ids.length - 1) {
+        state.index += 1;
+        saveState();
+        renderQuestion();
+        App.$('#soal-holder').scrollIntoView({ block: 'start' });
+      } else {
+        finishSession();
+      }
+    });
+    actions.appendChild(nextButton);
+    card.appendChild(actions);
+    holder.appendChild(card);
+
+    if (state.answers[q.id]) {
+      lockQuestion(q, state.answers[q.id], false);
+    }
+  }
+
+  function answerQuestion(key) {
+    if (!state || finished) return;
+    var q = currentQuestion();
+    if (!q || state.answers[q.id]) return;
+    var option = q.options.filter(function (item) { return item.key === key; })[0];
+    if (!option) return;
+    state.answers[q.id] = key;
+    saveState();
+    lockQuestion(q, key, true);
+    updateQuizHead();
+  }
+
+  function lockQuestion(q, selectedKey, announce) {
+    var holder = App.$('#soal-holder');
+    if (!holder) return;
+    var card = App.$('.question-card', holder);
+    var buttons = App.$$('.option', card);
+    var best = App.scoring.bestKeys(q);
+    var earned = App.scoring.points(q, selectedKey);
+    var max = App.scoring.maxPoints(q);
+    var full = earned === max && max > 0;
+
+    buttons.forEach(function (button) {
+      var key = button.dataset.key;
+      var option = q.options.filter(function (item) { return item.key === key; })[0];
+      var notes = [];
+      button.disabled = true;
+      button.classList.add('is-locked');
+
+      if (q.section === 'TKP') {
+        button.classList.toggle('is-picked', key === selectedKey);
+        button.classList.toggle('is-best', best.indexOf(key) !== -1);
+        notes.push('Skor ' + option.score);
+        if (key === selectedKey) notes.push('Jawabanmu');
+        if (best.indexOf(key) !== -1) notes.push('Opsi terbaik');
+      } else if (key === selectedKey) {
+        button.classList.add(full ? 'is-correct' : 'is-wrong');
+        notes.push(full ? 'Jawabanmu, benar' : 'Jawabanmu, belum tepat');
+      } else if (key === q.answer) {
+        button.classList.add('is-correct');
+        notes.push('Jawaban benar');
+      }
+
+      var textWrap = App.$('.opt-text', button);
+      if (notes.length) {
+        textWrap.appendChild(App.el('span', { class: 'opt-note', text: notes.join(' · ') }));
+      }
+    });
+
+    var feedback = App.$('#umpan-balik', card);
+    feedback.hidden = false;
+    App.clear(feedback);
+    var tone = full ? 'is-correct' : (q.section === 'TKP' ? 'is-partial' : 'is-wrong');
+    feedback.className = 'feedback ' + tone;
+
+    var title;
+    var firstLine;
+    if (q.section === 'TKP') {
+      title = 'Skor jawabanmu ' + earned + ' dari ' + max;
+      if (full) {
+        firstLine = 'Ini opsi terbaik untuk situasi tersebut.';
+      } else {
+        firstLine = 'Opsi terbaik: ' + best.join(', ') + ' dengan skor ' + max + '.';
+      }
+    } else {
+      title = full ? 'Benar. +' + earned + ' poin' : 'Belum tepat. +0 poin';
+      firstLine = full
+        ? 'Jawaban ' + q.answer + ' tepat.'
+        : 'Jawaban benar adalah ' + q.answer + ': ' +
+          (q.options.filter(function (item) { return item.key === q.answer; })[0] || {}).text + '.';
+    }
+
+    feedback.appendChild(App.el('h3', { text: title }));
+    feedback.appendChild(App.el('p', { text: firstLine }));
+    feedback.appendChild(App.el('p', { text: q.explanation }));
+
+    var next = App.$('#soal-berikutnya');
+    if (next) next.hidden = false;
+    if (announce) {
+      feedback.setAttribute('tabindex', '-1');
+      feedback.focus({ preventScroll: true });
+      feedback.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  function finishSession() {
+    if (!state || finished) return;
+    finished = true;
+    var entries = state.ids.map(function (id) {
+      return { q: qmap[id], selected: state.answers[id] || null };
+    });
+    var result = App.scoring.grade(entries);
+    var fullMarks = entries.filter(function (entry) {
+      var max = App.scoring.maxPoints(entry.q);
+      return entry.selected && App.scoring.points(entry.q, entry.selected) === max;
+    }).length;
+    var record = {
+      id: 'latihan-' + Date.now(),
+      mode: 'latihan',
+      date: new Date().toISOString(),
+      startedAt: state.startedAt,
+      total: result.total,
+      max: result.max,
+      sections: result.sections,
+      items: entries.map(function (entry) {
+        return {
+          id: entry.q.id,
+          section: entry.q.section,
+          topic: entry.q.topic,
+          earned: App.scoring.points(entry.q, entry.selected),
+          max: App.scoring.maxPoints(entry.q),
+          answered: Boolean(entry.selected)
+        };
+      }),
+      meta: state.meta,
+      fullMarks: fullMarks
+    };
+    App.pushHistory(App.keys.latihanHistory, record);
+    App.store.remove(App.keys.latihanCurrent);
+    renderResult(record, entries);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function renderResult(record, entries) {
+    App.clear(shell);
+    var card = App.el('div', { class: 'card' });
+    card.appendChild(App.el('p', { class: 'eyebrow', text: 'Latihan selesai' }));
+    card.appendChild(App.el('h2', { text: 'Skor ' + record.total + ' dari ' + record.max }));
+    var scope = record.meta.topic ? 'Topik ' + record.meta.topic : 'Semua topik';
+    card.appendChild(App.el('p', {
+      class: 'muted',
+      text: scope + ' · ' + record.items.length + ' soal · ' +
+        record.fullMarks + ' jawaban penuh. Pembahasan ada di bawah.'
+    }));
+    var summary = App.el('div', { class: 'row' }, [
+      App.el('a', { class: 'btn btn-primary', href: repeatUrl(record), text: 'Ulangi sesi ini' }),
+      App.el('button', {
+        class: 'btn',
+        type: 'button',
+        text: 'Atur sesi baru',
+        onclick: function () { state = null; renderSetup({}); window.scrollTo({ top: 0 }); }
+      }),
+      App.el('a', { class: 'btn btn-quiet', href: 'progres.html', text: 'Lihat progres' })
+    ]);
+    card.appendChild(summary);
+    shell.appendChild(card);
+
+    var reviewCard = App.el('div', { class: 'card mt-16' });
+    reviewCard.appendChild(App.el('h2', { text: 'Pembahasan' }));
+    reviewCard.appendChild(App.el('p', {
+      class: 'small muted',
+      text: 'Garis tebal menandai jawabanmu. Latar hijau menandai jawaban benar atau opsi terbaik.'
+    }));
+    var review = App.el('div', { class: 'review' });
+    entries.forEach(function (entry, index) {
+      var q = entry.q;
+      var selected = entry.selected;
+      var earned = App.scoring.points(q, selected);
+      var max = App.scoring.maxPoints(q);
+      var best = App.scoring.bestKeys(q);
+      var item = App.el('article', { class: 'review-item' });
+      item.appendChild(App.el('div', { class: 'question-meta' }, [
+        App.sectionBadge(q.section),
+        App.el('span', { text: 'Soal ' + (index + 1) }),
+        App.el('span', { text: q.topic }),
+        App.el('span', { class: 'badge ' + (earned === max ? 'badge-lulus' : (q.section === 'TKP' ? 'badge-partial' : 'badge-gagal')), text: earned + ' / ' + max })
+      ]));
+      item.appendChild(App.el('p', { class: 'review-q', text: q.question }));
+
+      var optionList = App.el('div', { class: 'review-options' });
+      q.options.forEach(function (option) {
+        var isPicked = option.key === selected;
+        var isKey = best.indexOf(option.key) !== -1;
+        optionList.appendChild(App.el('div', {
+          class: 'review-option' +
+            (isKey ? ' is-key' : '') +
+            (isPicked ? ' is-picked' : '') +
+            (isPicked && !isKey && q.section !== 'TKP' ? ' is-wrong-pick' : '')
+        }, [
+          App.el('span', { class: 'key', 'aria-hidden': 'true', text: option.key }),
+          App.el('span', { text: option.text + (q.section === 'TKP' ? ' (skor ' + option.score + ')' : '') })
+        ]));
+      });
+      item.appendChild(optionList);
+
+      var answerText = selected
+        ? 'Jawabanmu: ' + selected + (q.section === 'TKP' ? ' (skor ' + earned + ')' : '')
+        : 'Tidak dijawab';
+      var keyText = q.section === 'TKP'
+        ? 'Opsi terbaik: ' + best.join(', ') + ' (skor ' + max + ')'
+        : 'Kunci: ' + q.answer;
+      item.appendChild(App.el('div', { class: 'answer-line' }, [
+        App.el('span', { class: 'label', text: answerText + '.' }),
+        App.el('span', { class: 'label', text: keyText + '.' })
+      ]));
+      item.appendChild(App.el('p', { class: 'review-explanation', text: q.explanation }));
+      review.appendChild(item);
+    });
+    reviewCard.appendChild(review);
+    shell.appendChild(reviewCard);
+  }
+
+  function repeatUrl(record) {
+    return App.link('latihan.html', {
+      section: record.meta.section || '',
+      topic: record.meta.topic || '',
+      count: record.meta.count || 10,
+      mulai: '1'
+    });
+  }
+
+  document.addEventListener('keydown', function (event) {
+    if (!state || finished) return;
+    var tag = (event.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+    var q = currentQuestion();
+    if (!q) return;
+    var answered = Boolean(state.answers[q.id]);
+    var key = event.key.toUpperCase();
+
+    if (!answered) {
+      var byLetter = q.options.filter(function (option) { return option.key === key; });
+      var byNumber = /^[1-5]$/.test(key) ? [q.options[Number(key) - 1]] : [];
+      var target = byLetter[0] || byNumber[0];
+      if (target) {
+        event.preventDefault();
+        answerQuestion(target.key);
+      }
+      return;
+    }
+
+    var enterTarget = (event.target.tagName || '').toUpperCase();
+    var fromOption = enterTarget === 'BUTTON' && event.target.classList.contains('option');
+    if (event.key === 'Enter' && (enterTarget === 'BODY' || enterTarget === 'DIV' || fromOption)) {
+      event.preventDefault();
+      var next = App.$('#soal-berikutnya');
+      if (next && !next.hidden) next.click();
+    }
+  });
+
+  var urlSection = App.queryParam('section');
+  var urlTopic = App.queryParam('topic');
+  var urlCount = Number(App.queryParam('count'));
+  var autoStart = App.queryParam('mulai') === '1';
+  var wantedSection = urlSection && sections.indexOf(urlSection) !== -1 ? urlSection : '';
+  var wantedTopic = '';
+  if (urlTopic) {
+    var topicPool = poolFor(wantedSection, urlTopic);
+    if (topicPool.length) wantedTopic = urlTopic;
+  }
+  var wantedCount = counts.indexOf(urlCount) !== -1 ? urlCount : counts[0];
+
+  if (App.queryParam('lanjut') === '1' && saved) {
+    resumeSaved();
+  } else {
+    renderSetup({
+      resume: Boolean(saved),
+      section: wantedSection,
+      topic: wantedTopic,
+      count: wantedCount,
+      autoStart: autoStart && !saved
+    });
+  }
+})();
+</script>
+</body>
+</html>
