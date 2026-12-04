@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Belajar - Persiapan SKD CASN 2026</title>
+<meta name="description" content="Materi SKD CASN 2026 per bagian dan topik: ringkasan, poin kunci, kesalahan umum, dan latihan topik.">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="belajar">
+<a class="skip-link" href="#konten">Lompat ke isi</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">SKD</span>
+      <span class="brand-text"><strong>CASN 2026</strong><small>Ruang latihan SKD</small></span>
+    </a>
+    <nav class="site-nav" aria-label="Navigasi utama">
+      <a href="index.html">Dasbor</a>
+      <a href="belajar.html" aria-current="page">Belajar</a>
+      <a href="latihan.html">Latihan</a>
+      <a href="tryout.html">Tryout</a>
+      <a href="progres.html">Progres</a>
+      <a href="checklist.html">Daftar periksa</a>
+    </nav>
+  </div>
+</header>
+
+<main id="konten" class="wrap">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Materi SKD</p>
+      <h1>Belajar</h1>
+      <p class="lead">Baca ringkasan tiap topik, tandai yang sudah dipelajari, lalu uji dengan 10 soal.</p>
+    </div>
+    <div class="head-tools">
+      <span class="muted small" id="ringkas-materi">Memuat materi...</span>
+    </div>
+  </div>
+
+  <div id="nav-bagian" class="anchor-nav" aria-label="Pindah bagian"></div>
+  <div id="materi-wrap"></div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Situs latihan mandiri untuk SKD CASN 2026, bukan layanan resmi BKN. Data tersimpan di peramban ini.</p>
+  </div>
+</footer>
+
+<script src="js/config.js"></script>
+<script src="data/questions.js"></script>
+<script src="data/materi.js"></script>
+<script src="js/app.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var materi = App.materi();
+  var wrap = App.$('#materi-wrap');
+  var nav = App.$('#nav-bagian');
+  var checks = App.store.get(App.keys.belajar, {});
+  if (!checks || typeof checks !== 'object' || Array.isArray(checks)) checks = {};
+
+  if (!materi.sections.length) {
+    App.$('#ringkas-materi').textContent = 'Materi belum termuat';
+    App.empty(
+      wrap,
+      'Materi belum termuat',
+      'Berkas data/materi.js belum berisi bagian dan topik. Latihan soal tetap bisa dibuka dari menu Latihan.',
+      { href: 'latihan.html', label: 'Buka latihan soal' }
+    );
+    return;
+  }
+
+  var totalTopics = materi.sections.reduce(function (sum, section) {
+    return sum + section.topics.length;
+  }, 0);
+
+  var state = { total: totalTopics };
+
+  function codeFor(section) {
+    var code = String(section.id || '').toUpperCase();
+    return App.config.sections && App.config.sections[code] ? code : '';
+  }
+
+  function checkedCount(section) {
+    return section.topics.filter(function (topic) {
+      return Boolean(checks[App.topicKey(section.id, topic.id)]);
+    }).length;
+  }
+
+  function allCheckedCount() {
+    return materi.sections.reduce(function (sum, section) {
+      return sum + checkedCount(section);
+    }, 0);
+  }
+
+  function updateSummary() {
+    var done = allCheckedCount();
+    App.$('#ringkas-materi').textContent = done + ' dari ' + totalTopics + ' topik ditandai selesai';
+  }
+
+  var sectionRefs = [];
+
+  materi.sections.forEach(function (section, sectionIndex) {
+    var code = codeFor(section);
+    var anchorId = 'bagian-' + section.id;
+    var band = App.el('section', { 'aria-labelledby': 'judul-' + section.id, id: anchorId });
+    var head = App.el('div', { class: 'section-band' }, [
+      App.el('div', {}, [
+        App.el('p', { class: 'eyebrow', text: 'Bagian ' + String(sectionIndex + 1).padStart(2, '0') }),
+        App.el('h2', { id: 'judul-' + section.id, text: section.fullName || section.name })
+      ]),
+      App.el('div', { class: 'band-meta' }, [
+        App.el('span', { text: section.name + ' · ' + section.topics.length + ' topik' })
+      ])
+    ]);
+
+    var secProgress = App.el('div', { class: 'bar', 'aria-hidden': 'true' }, [
+      App.el('span', { style: 'width:0%' })
+    ]);
+    var secProgressText = App.el('span', {});
+    var progressRow = App.el('div', { class: 'topic-progress' }, [
+      App.el('span', { text: 'Dipelajari' }),
+      secProgress,
+      secProgressText
+    ]);
+
+    band.appendChild(head);
+    band.appendChild(progressRow);
+
+    section.topics.forEach(function (topic, topicIndex) {
+      var key = App.topicKey(section.id, topic.id);
+      var checkId = 'cek-' + key;
+      var article = App.el('article', { class: 'topic', id: 'topik-' + section.id + '-' + topic.id });
+
+      var checkbox = App.el('input', {
+        type: 'checkbox',
+        id: checkId,
+        checked: Boolean(checks[key])
+      });
+      checkbox.addEventListener('change', function () {
+        if (checkbox.checked) checks[key] = true;
+        else delete checks[key];
+        App.store.set(App.keys.belajar, checks);
+        article.classList.toggle('is-done', checkbox.checked);
+        updateSection(section);
+        updateSummary();
+      });
+
+      var practiceCode = code || section.name;
+      var practiceParams = {
+        section: practiceCode,
+        topic: topic.name,
+        count: 10,
+        mulai: 1
+      };
+
+      var tools = App.el('div', { class: 'topic-tools' }, [
+        App.el('label', { class: 'check-label', for: checkId }, [
+          checkbox,
+          'Sudah dipelajari'
+        ]),
+        App.el('a', {
+          class: 'btn',
+          href: App.link('latihan.html', practiceParams),
+          text: 'Latihan topik'
+        })
+      ]);
+
+      var heading = App.el('div', { class: 'topic-head' }, [
+        App.el('div', {}, [
+          App.el('p', { class: 'eyebrow', text: 'Topik ' + String(topicIndex + 1).padStart(2, '0') }),
+          App.el('h3', { text: topic.name })
+        ]),
+        tools
+      ]);
+
+      var body = App.el('div', { class: 'topic-body' });
+      var summary = App.el('div');
+      App.renderProse(summary, topic.summary || 'Ringkasan belum tersedia untuk topik ini.');
+      body.appendChild(summary);
+
+      var keyGrid = App.el('div', { class: 'key-grid' });
+      if (topic.points.length) {
+        var pointList = App.el('ul');
+        topic.points.forEach(function (point) { pointList.appendChild(App.el('li', { text: point })); });
+        keyGrid.appendChild(App.el('div', { class: 'key-block' }, [
+          App.el('h4', { text: 'Poin kunci' }),
+          pointList
+        ]));
+      }
+      if (topic.pitfalls.length) {
+        var pitfallList = App.el('ul');
+        topic.pitfalls.forEach(function (item) { pitfallList.appendChild(App.el('li', { text: item })); });
+        keyGrid.appendChild(App.el('div', { class: 'key-block pitfalls' }, [
+          App.el('h4', { text: 'Sering keliru' }),
+          pitfallList
+        ]));
+      }
+      if (keyGrid.childNodes.length) body.appendChild(keyGrid);
+
+      article.appendChild(heading);
+      article.appendChild(body);
+      article.classList.toggle('is-done', Boolean(checks[key]));
+      band.appendChild(article);
+    });
+
+    wrap.appendChild(band);
+
+    var ref = {
+      section: section,
+      bar: secProgress.firstChild,
+      text: secProgressText,
+      topicNodes: App.$$('.topic', band)
+    };
+    sectionRefs.push(ref);
+
+    function updateSection(target) {
+      var done = checkedCount(target.section);
+      var pct = target.section.topics.length ? Math.round((done / target.section.topics.length) * 100) : 0;
+      target.bar.style.width = pct + '%';
+      target.text.textContent = done + ' dari ' + target.section.topics.length + ' topik';
+    }
+    updateSection(ref);
+
+    var link = App.el('a', { href: '#' + anchorId }, [
+      section.name,
+      App.el('span', { class: 'badge badge-section', text: section.topics.length + ' topik' })
+    ]);
+    nav.appendChild(link);
+  });
+
+  updateSummary();
+})();
+</script>
+</body>
+</html>
