@@ -11,6 +11,8 @@ export type Project = {
   href: string
   year: string
   featured?: boolean
+  // href points at a live site, not a repo
+  live?: boolean
 }
 
 export const profile = {
@@ -71,6 +73,17 @@ export const projects: Project[] = [
     href: 'https://github.com/nugraharzk/genai-fe',
     year: '2025',
     featured: true,
+  },
+  {
+    title: 'SKD CASN',
+    description: {
+      id: 'Situs latihan SKD CASN: soal TWK, TIU, dan TKP plus tryout dan pembahasan, langsung di browser.',
+      en: 'Practice site for the Indonesian civil service (CASN) SKD exam: TWK, TIU, and TKP questions, tryouts, and explanations in the browser.',
+    },
+    stack: ['React', 'TypeScript', 'Vite'],
+    href: 'https://nugraharzk.github.io/casn/',
+    year: '2026',
+    live: true,
   },
   {
     title: 'Ticketbot',

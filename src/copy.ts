@@ -53,6 +53,7 @@ export type Copy = {
     featured: string
     year: string
     openRepo: string
+    openSite: string
     allRepos: string
     allReposHint: string
   }
@@ -162,6 +163,7 @@ export const copy: Record<Locale, Copy> = {
       featured: 'unggulan',
       year: 'tahun',
       openRepo: 'buka repo',
+      openSite: 'buka situs',
       allRepos: 'semua repo',
       allReposHint: 'github.com/nugraharzk',
     },
@@ -273,6 +275,7 @@ export const copy: Record<Locale, Copy> = {
       featured: 'featured',
       year: 'year',
       openRepo: 'open repo',
+      openSite: 'open site',
       allRepos: 'all repos',
       allReposHint: 'github.com/nugraharzk',
     },

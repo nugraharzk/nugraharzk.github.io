@@ -104,7 +104,7 @@ export default function Projects() {
                 {project.year}
               </span>
               <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-[0.12em]">
-                {t.works.openRepo}
+                {project.live ? t.works.openSite : t.works.openRepo}
                 <ArrowUpRight className="size-3.5" aria-hidden="true" />
               </span>
             </div>
