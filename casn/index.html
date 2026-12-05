@@ -1,17 +1,68 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-mode="light" data-theme="kertas">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f7f4ec" />
+    <meta id="theme-color" name="theme-color" content="#f7f4ec" />
     <meta
       name="description"
       content="Persiapan SKD CASN 2026: hitung mundur ujian, materi, latihan soal, tryout 110 soal, progres, dan daftar periksa SSCASN."
     />
     <link rel="icon" href="data:," />
     <title>Persiapan SKD CASN 2026</title>
-    <script type="module" crossorigin src="/casn/assets/index-DQbyRcDm.js"></script>
-    <link rel="stylesheet" crossorigin href="/casn/assets/index-C-wgqBnz.css">
+    <script>
+      /* Terapkan tema tersimpan sebelum halaman digambar, supaya tidak ada kilatan tema salah. */
+      (function () {
+        var root = document.documentElement;
+        var mode = 'system';
+        var variants = {};
+        try {
+          var rawMode = window.localStorage.getItem('casn2026.tema');
+          if (rawMode) {
+            var parsedMode = JSON.parse(rawMode);
+            if (typeof parsedMode === 'string') mode = parsedMode;
+          }
+          var rawVariants = window.localStorage.getItem('casn2026.temaVarian');
+          if (rawVariants) {
+            var parsedVariants = JSON.parse(rawVariants);
+            if (parsedVariants && typeof parsedVariants === 'object') variants = parsedVariants;
+          }
+        } catch (error) {
+          /* Penyimpanan tidak tersedia: pakai tema awal. */
+        }
+        if (mode !== 'light' && mode !== 'dark') mode = 'system';
+        var prefersDark =
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var resolved = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
+        var allowed = {
+          light: ['kertas', 'gading', 'salju', 'mint', 'senja'],
+          dark: ['malam', 'arang', 'tinta', 'hutan', 'samudra'],
+        };
+        var fallback = { light: 'kertas', dark: 'malam' };
+        var chosen = variants[resolved];
+        if (allowed[resolved].indexOf(chosen) === -1) chosen = fallback[resolved];
+        root.setAttribute('data-mode', resolved);
+        root.setAttribute('data-theme', chosen);
+        root.style.colorScheme = resolved;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        var colors = {
+          kertas: '#f7f4ec',
+          gading: '#fbf6ea',
+          salju: '#f7f9fc',
+          mint: '#eef7f1',
+          senja: '#fdf1e9',
+          malam: '#15130f',
+          arang: '#1f2220',
+          tinta: '#10161f',
+          hutan: '#0f1b13',
+          samudra: '#0a1c24',
+        };
+        if (meta && colors[chosen]) meta.setAttribute('content', colors[chosen]);
+      })();
+    </script>
+    <script type="module" crossorigin src="/casn/assets/index-7D-cL-fb.js"></script>
+    <link rel="stylesheet" crossorigin href="/casn/assets/index-DT90Aeo7.css">
   </head>
   <body>
     <div id="root"></div>
